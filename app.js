@@ -212,9 +212,11 @@ async function spin(token){busy(true);fresh();isSample=false;machine?.start();bl
   catch(e){machine?.reset();busy(false);say(e?.say||ERR[e?.code]||'That pull didn’t work. Try again, or play the sample inbox.')}}
 function late(i){if(!live)return;const f=$('#feed'),end=cur>=order.length;order.push(i);f.insertBefore(reel(order.length-1),f.lastElementChild);$('#segs').append(el('i',{},el('b')));chips();panels();if(end){cur=order.length;f.scrollTop=order.length*vh;recap()}}
 // connecting: one tiny read (a single thread id, no content) that asks for permission and proves the link works
+// outside Claude there is no Gmail to connect, so the lever plays the sample inbox
+const solo=!window.claude;if(solo){$('#demo').hidden=true;$('#fine').textContent='Every email in here is made up.'}
 let linked=false;try{linked=localStorage.getItem('rot-linked')==='1'}catch(e){}
 function mark(){linked=true;try{localStorage.setItem('rot-linked','1')}catch(e){}}
-function gate(v){document.body.classList.toggle('gate',v);$('#link').hidden=!v;$('#link').classList.remove('yes');$('#hook').disabled=false;$('#hook').textContent='CONNECT GMAIL';$('#why').hidden=true;$('#skip').hidden=film}
+function gate(v){v=v&&!solo;document.body.classList.toggle('gate',v);$('#link').hidden=!v;$('#link').classList.remove('yes');$('#hook').disabled=false;$('#hook').textContent='CONNECT GMAIL';$('#why').hidden=true;$('#skip').hidden=film}
 $('#hook').onclick=async()=>{const h=$('#hook');h.disabled=true;h.textContent='Waiting for your permission';$('#why').hidden=true;
   try{const mcp=await use('mcp');if(!mcp)throw{say:'This view can’t reach Gmail. Open Inboxrot in Claude to connect.'};await Promise.all([mcp.callTool('Gmail','search_threads',{query:'in:inbox',pageSize:1,view:'THREAD_VIEW_IDS_ONLY'},{cache:false}),wait(1100)]);
     mark();$('#link').classList.add('yes');h.textContent='GMAIL CONNECTED';blip(440,.14,'square',.05,900);await wait(1500);gate(false)}
@@ -223,11 +225,11 @@ $('#skip').onclick=()=>{gate(false);demo()};
 // filming mode: same order every take, small print hidden, the lever only ever plays the sample inbox
 let film=false;function setFilm(v){film=v;document.body.classList.toggle('film',v);gate(v||!linked);size()}
 $('#film').onclick=()=>setFilm(true);setFilm(location.hash==='#film');
-$('#pull').onclick=()=>film?demo():spin(null);$('#demo').onclick=demo;$('#snd').onclick=()=>setSound(!sound);
+$('#pull').onclick=()=>film||solo?demo():spin(null);$('#demo').onclick=demo;$('#snd').onclick=()=>setSound(!sound);
 // the 3D lever can be dragged too
 let y0=null;gl.addEventListener('pointerdown',e=>{if(live||!machine||$('#pull').disabled||!$('#link').hidden)return;y0=e.clientY;machine.state.drag=true;gl.setPointerCapture(e.pointerId)});
 gl.addEventListener('pointermove',e=>{if(y0!=null)machine.state.pull=Math.max(0,Math.min(1,(e.clientY-y0)/(vh*.22)))});
-const up=()=>{if(y0==null)return;y0=null;machine.state.drag=false;if(machine.state.pull>.6)film?demo():spin(null)};gl.addEventListener('pointerup',up);gl.addEventListener('pointercancel',up);
+const up=()=>{if(y0==null)return;y0=null;machine.state.drag=false;if(machine.state.pull>.6)film||solo?demo():spin(null)};gl.addEventListener('pointerup',up);gl.addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{if(film&&!$('#sheet').open&&!$('#pull').disabled&&(e.key==='r'||e.key==='Escape')){if(live)home();if(e.key==='Escape')setFilm(false);return}if(!live||$('#sheet').open||e.ctrlKey||e.metaKey)return;const d={ArrowDown:1,ArrowRight:1,j:1,PageDown:1,ArrowUp:-1,ArrowLeft:-1,k:-1,PageUp:-1}[e.key];
   if(d){const r=$('#feed').lastElementChild;if(cur>=order.length&&(d>0||r.scrollTop>0)){e.preventDefault();r.scrollBy({top:d*vh*.6,behavior:'smooth'});return}e.preventDefault();$('#feed').scrollTo({top:Math.max(0,Math.min(order.length,cur+d))*vh,behavior:calm?'auto':'smooth'})}
   else if(e.key===' '&&!e.target.closest('button,a,input')){e.preventDefault();if(cur<order.length)hold(!paused)}else if(e.key==='s'&&order[cur]!=null)save(order[cur])});

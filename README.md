@@ -8,7 +8,7 @@ Inboxrot turns your Gmail inbox into a feed of short vertical reels. Pull the le
 
 ## Run it
 
-Open `index.html` in a browser and choose **Use the sample inbox instead**. There is no build step. Three.js and the fonts load from a CDN, so you need to be online.
+Open `index.html` in a browser and pull the lever. It plays a sample inbox. There is no build step. Three.js and the fonts load from a CDN, so you need to be online.
 
 Every email in the sample inbox is made up.
 
